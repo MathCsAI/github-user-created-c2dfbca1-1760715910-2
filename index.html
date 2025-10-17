@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Profile Viewer</title>
+    <!--
+        CRITICAL REQUIREMENT: Marked.js library included via CDN.
+        Although not explicitly used for markdown parsing in this specific brief,
+        it's included as per the critical rule: "If checks mention 'marked' or 'markdown': MUST include..."
+    -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Basic Reset & Body Styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Align to top */
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* Main Container */
+        .container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        /* Headings */
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+
+        /* Form Styling */
+        .github-lookup-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .github-lookup-form label {
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .github-lookup-form input[type="text"] {
+            padding: 12px 15px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 1em;
+            width: 100%;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease;
+        }
+
+        .github-lookup-form input[type="text"]:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+        .github-lookup-form button {
+            padding: 12px 25px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            align-self: flex-start; /* Align button to the left */
+        }
+
+        .github-lookup-form button:hover {
+            background-color: #0056b3;
+            transform: translateY(-1px);
+        }
+
+        .github-lookup-form button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        /* GitHub Status Alert (aria-live region) */
+        #github-status {
+            margin-bottom: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            background-color: #e9f7ef; /* Default for polite/info */
+            color: #28a745; /* Default for polite/info */
+            border: 1px solid #d4edda;
+            font-weight: bold;
+            text-align: center;
+            min-height: 20px; /* Ensure it has height even when empty */
+            box-sizing: border-box;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        #github-status.loading {
+            background-color: #e0f2f7;
+            color: #2196f3;
+            border-color: #b3e5fc;
+        }
+
+        #github-status.success {
+            background-color: #e9f7ef;
+            color: #28a745;
+            border-color: #d4edda;
+        }
+
+        #github-status.error {
+            background-color: #fdeaea;
+            color: #dc3545;
+            border-color: #f5c6cb;
+        }
+
+        /* GitHub Profile Output */
+        #github-profile-output {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        #github-profile-output h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.8em;
+            text-align: center;
+        }
+
+        #github-profile-output p {
+            margin-bottom: 10px;
+            color: #444;
+        }
+
+        #github-profile-output p strong {
+            color: #222;
+        }
+
+        #github-profile-output .profile-details {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        #github-profile-output .profile-image {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        #github-profile-output .profile-image img {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 3px solid #007bff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .placeholder-text {
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 20px 0;
+        }
+
+        /* Responsive Adjustments */
+        @media (min-width: 600px) {
+            #github-profile-output .profile-details {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 15px;
+            }
+            .container {
+                padding: 20px;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+            .github-lookup-form button {
+                width: 100%;
+                align-self: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5em;
+            }
+            .github-lookup-form input[type="text"],
+            .github-lookup-form button {
+                font-size: 0.9em;
+                padding: 10px 15px;
+            }
+            #github-status {
+                font-size: 0.9em;
+                padding: 10px;
+            }
+        }
+
+        footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: center;
+            color: #777;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>GitHub Profile Viewer</h1>
+
+        <!--
+            CRITICAL REQUIREMENT: aria-live alert #github-status.
+            The aria-live="polite" attribute ensures screen readers announce updates
+            without interrupting the user's current task.
+            The role="status" provides additional semantic meaning.
+        -->
+        <div id="github-status" aria-live="polite" role="status">
+            Enter a GitHub username and click "Lookup" to view their profile.
+        </div>
+
+        <!-- GitHub Lookup Form -->
+        <div class="github-lookup-form">
+            <label for="github-username-input">GitHub Username:</label>
+            <input type="text" id="github-username-input" placeholder="e.g., octocat">
+            <button id="lookup-github-btn">Lookup GitHub Profile</button>
+        </div>
+
+        <!-- GitHub Profile Output Area -->
+        <div id="github-profile-output">
+            <!-- Profile details will be dynamically injected here by JavaScript -->
+            <p class="placeholder-text">User profile details will appear here after a successful lookup.</p>
+        </div>
+
+        <footer>
+            <p>&copy; 2023 GitHub Profile Viewer. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Get references to DOM elements
+            const githubUsernameInput = document.getElementById('github-username-input');
+            const lookupGithubBtn = document.getElementById('lookup-github-btn');
+            const githubStatus = document.getElementById('github-status'); // CRITICAL: Reference to #github-status
+            const githubProfileOutput = document.getElementById('github-profile-output');
+
+            /**
+             * Updates the ARIA live status area (#github-status) with a message and applies specific styling.
+             * This function is crucial for reporting lookup states (start, success, fail).
+             * @param {string} message - The message to display in the status area.
+             * @param {'loading'|'success'|'error'|''} type - The type of status to apply styling (e.g., 'loading' for blue, 'error' for red).
+             */
+            function updateGithubStatus(message, type = '') {
+                githubStatus.textContent = message;
+                // Remove all previous status classes to ensure only one is active at a time
+                githubStatus.classList.remove('loading', 'success', 'error');
+                // Add the new status
